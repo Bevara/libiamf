@@ -1,17 +1,19 @@
 {
     "name": "libiamf",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "IAMF immersive audio decoder",
     "filters": [
-        "iamfdec"
+        "iamfdec",
+        "iamfstreams"
     ],
-    "help": "This filter decodes IAMF (Immersive Audio Model and Formats, .iamf) from bare streams and MP4 tracks, with Opus, AAC, FLAC or PCM inside, and renders its loudspeaker beds and sound fields in stereo. The binaural rendering for headphones is not included.",
+    "help": "This filter decodes IAMF (Immersive Audio Model and Formats, .iamf) from bare streams and MP4 tracks, and renders its loudspeaker beds and sound fields in stereo. Its substreams are decoded by the filters of their codecs: libopus, libfaad for AAC, libflac; PCM needs none. The binaural rendering for headphones is not included.",
     "support": [
         "audio"
     ],
     "sources": "https://github.com/Bevara/libiamf",
     "filter_source": {
-        "iamfdec": "dec_iamf.c"
+        "iamfdec": "dec_iamf.c",
+        "iamfstreams": "dec_iamf.c"
     },
     "extension": {
         "iamf": "audio"
@@ -41,8 +43,8 @@
         "mm_solver_1.0.18"
     ],
     "patents": {
-        "status": "licence-required",
-        "note": "AAC: Via LA. IAMF: Alliance for Open Media Patent License 1.0",
-        "checked": "2026-12-25"
+        "status": "royalty-free",
+        "note": "IAMF: Alliance for Open Media Patent License 1.0. The codecs it carries are decoded by other filters, AAC among them",
+        "checked": "2026-12-26"
     }
 }

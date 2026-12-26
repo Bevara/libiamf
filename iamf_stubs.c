@@ -38,14 +38,6 @@ void set_log_level(int level)
 
 #ifdef __EMSCRIPTEN__
 
-/* the FDK AAC library prints through it, in functions that decoding never calls */
-int vsprintf(char *out, const char *format, va_list args)
-{
-	(void)format;
-	(void)args;
-	if (out) out[0] = 0;
-	return 0;
-}
 float sinf(float x) { return (float)sin((double)x); }
 float cosf(float x) { return (float)cos((double)x); }
 float tanf(float x) { return (float)tan((double)x); }

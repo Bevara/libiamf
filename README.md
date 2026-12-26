@@ -1,5 +1,5 @@
 # libiamf
-This filter decodes IAMF (Immersive Audio Model and Formats, .iamf) from bare streams and MP4 tracks, with Opus, AAC, FLAC or PCM inside, and renders its loudspeaker beds and sound fields in stereo. The binaural rendering for headphones is not included.
+This filter decodes IAMF (Immersive Audio Model and Formats, .iamf) from bare streams and MP4 tracks, and renders its loudspeaker beds and sound fields in stereo. Its substreams are decoded by the filters of their codecs: libopus, libfaad for AAC, libflac; PCM needs none. The binaural rendering for headphones is not included.
 
 ## What it does
 
@@ -15,20 +15,35 @@ tells how to mix them. The filter wraps the Alliance's reference decoder,
   held back instead of clipped;
 - the samples the encoder added at both ends are removed.
 
-`ia_reader.c` talks to the library, `dec_iamf.c` to the session.
+The library does not decode the sound itself. An IAMF stream is made of
+substreams, of one or two channels, in Opus, AAC, FLAC or PCM: each goes out to
+the decoder of its codec, `libopus`, `libfaad` or `libflac`, and comes back as
+samples to be mixed. A page only loads the codec that its file uses.
 
-A bare `.iamf` stream needs nothing else, with either solver:
+```
+file or track -> iamfdec -> stereo
+                  ^   :
+     libopus x n  |   :  coded frames
+                  iamfstreams
+```
+
+`iamfdec` loads `iamfstreams`, a source, because a filter cannot be fed by its own
+outputs. `ia_split.c` cuts the stream, `ia_reader.c` talks to the library,
+`dec_iamf.c` to the session.
+
+Name the decoder after the filter, with either solver; without `with`, the
+registry gives the right one:
 
 ```html
-<audio is="universal-audio_1" src="sound.iamf" using="mm_solver_minimal_1.0.8"
-       with="libiamf_1" controls></audio>
+<audio is="universal-audio_1" src="sound.iamf" using="mm_solver_minimal_1.0.9"
+       with="libiamf_1;libopus_1" controls></audio>
 ```
 
 In an MP4 file, the track is read by `isobmff_1`, which needs the full solver:
 
 ```html
-<audio is="universal-audio_1" src="sound.mp4" using="mm_solver_1.0.17"
-       with="isobmff_1;libiamf_1" controls></audio>
+<audio is="universal-audio_1" src="sound.mp4" using="mm_solver_1.0.18"
+       with="isobmff_1;libiamf_1;libopus_1" controls></audio>
 ```
 
 ## Limits
@@ -48,6 +63,11 @@ The Alliance publishes test streams with the sound each must give.
 | 4 Opus streams of a single element | ffmpeg | 1 unit of 32768 apart at most |
 | the module, on six streams | the same code built for the computer | 2 units of 32768 apart at most |
 | 41,000 damaged streams | address and undefined behaviour sanitizers | no error |
+| 300,000 damaged streams through `ia_split.c` | the same | no error |
+
+These were measured with version 1.0, that held its own copy of the codecs. Since
+1.1, six streams were compared with it: the same samples with Opus, FLAC and PCM,
+1 unit of 32768 apart at most with AAC, whose decoder is no longer the same.
 
 The six lossless mixes below 80 dB: three between 77 and 80, one that the
 Alliance leaves out of its own test, one binaural mix compared with a stereo
